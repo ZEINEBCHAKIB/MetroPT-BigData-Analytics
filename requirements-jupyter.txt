@@ -1,0 +1,12 @@
+# Dépendances Python ajoutées à l'image Spark officielle (versions figées).
+# PySpark n'est PAS installé par pip : on utilise celui livré avec Spark 4.1.3
+# dans /opt/spark/python, pour garantir la même version côté driver et côté executors.
+jupyterlab==4.6.4
+# Pandas : extension E2 du TP 1 et conversions toPandas() (PySpark 4.1 exige pandas >= 2.2.0).
+# Versions compatibles Python 3.10, roues disponibles pour amd64 et arm64.
+pandas==2.2.3
+numpy==2.2.6
+python-dateutil==2.9.0.post0
+pytz==2025.2
+tzdata==2025.2
+six==1.17.0

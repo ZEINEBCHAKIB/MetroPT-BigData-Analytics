@@ -1,0 +1,12 @@
+# Données brutes (> 100 Mo, limite GitHub) : à télécharger depuis UCI et placer dans data/MetroPT3.csv
+data/*.csv
+data/*.zip
+
+# Fichiers temporaires Jupyter et Python
+.ipynb_checkpoints/
+**/__pycache__/
+*.py[cod]
+
+# OS
+.DS_Store
+Thumbs.db

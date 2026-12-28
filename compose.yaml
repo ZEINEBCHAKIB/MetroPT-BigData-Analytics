@@ -1,0 +1,99 @@
+# Cluster du projet : 1 master + 2 workers Spark, JupyterLab, HDFS (1 NameNode + 2 DataNodes)
+#   docker compose --profile hdfs up -d
+name: projet-bigdata
+
+x-commun: &commun
+  build: .
+  image: mon-cluster/spark-jupyter:4.1.3   # image des TP réutilisée (pas de reconstruction)
+  init: true
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+  restart: "no"
+
+services:
+  spark-master:
+    <<: *commun
+    hostname: spark-master
+    command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.master.Master",
+              "--host", "spark-master", "--port", "7077", "--webui-port", "8080"]
+    ports:
+      - "127.0.0.1:8080:8080"
+
+  spark-worker-1:
+    <<: *commun
+    hostname: spark-worker-1
+    command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.worker.Worker",
+              "spark://spark-master:7077", "--cores", "2", "--memory", "1g", "--webui-port", "8081"]
+    depends_on: [spark-master]
+    ports:
+      - "127.0.0.1:8081:8081"
+    volumes:
+      - ./data:/opt/kit/data:ro
+      - ./output:/opt/kit/output
+
+  spark-worker-2:
+    <<: *commun
+    hostname: spark-worker-2
+    command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.worker.Worker",
+              "spark://spark-master:7077", "--cores", "2", "--memory", "1g", "--webui-port", "8081"]
+    depends_on: [spark-master]
+    ports:
+      - "127.0.0.1:8082:8081"
+    volumes:
+      - ./data:/opt/kit/data:ro
+      - ./output:/opt/kit/output
+
+  jupyter:
+    <<: *commun
+    hostname: jupyter
+    command: ["jupyter", "lab", "--ip=0.0.0.0", "--port=8888", "--no-browser",
+              "--ServerApp.root_dir=/opt/kit/notebooks"]
+    depends_on: [spark-master, spark-worker-1, spark-worker-2]
+    ports:
+      - "127.0.0.1:8888:8888"
+      - "127.0.0.1:4040:4040"
+    volumes:
+      - ./notebooks:/opt/kit/notebooks
+      - ./data:/opt/kit/data:ro
+      - ./output:/opt/kit/output
+
+  namenode:
+    image: apache/hadoop:3.4.3
+    platform: linux/amd64
+    hostname: namenode
+    profiles: ["hdfs"]
+    command: ["hdfs", "namenode"]
+    env_file: [./hadoop.env]
+    environment:
+      ENSURE_NAMENODE_DIR: "/tmp/hadoop/dfs/name"
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - "127.0.0.1:9870:9870"
+    volumes:
+      - ./data:/data:ro
+      - ./output:/output
+
+  datanode-1:
+    image: apache/hadoop:3.4.3
+    platform: linux/amd64
+    hostname: datanode-1
+    profiles: ["hdfs"]
+    command: ["hdfs", "datanode"]
+    env_file: [./hadoop.env]
+    security_opt:
+      - no-new-privileges:true
+    depends_on: [namenode]
+
+  datanode-2:
+    image: apache/hadoop:3.4.3
+    platform: linux/amd64
+    hostname: datanode-2
+    profiles: ["hdfs"]
+    command: ["hdfs", "datanode"]
+    env_file: [./hadoop.env]
+    security_opt:
+      - no-new-privileges:true
+    depends_on: [namenode]
