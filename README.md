@@ -102,9 +102,9 @@ Projet_BigData/
 ├── notebooks/
 │   ├── 01_preparation.ipynb                                       # Phases 1-3 : schéma, qualité, annotation, Parquet
 │   ├── 02_kpi.ipynb                                               # Phase 4 : KPI fenêtrés, explain(), tests à la main
-│   ├── sql/kpi_fenetres.sql                                       # Requêtes Spark SQL (Phase 4)
-│   └── etape5_analyse_pannes/
-│       ├── 03_analyse_pannes.ipynb                                # Phase 5 : comparaisons, précurseurs, cycle
+│   ├── 03_analyse_pannes.ipynb                                      # Phase 5 : comparaisons, précurseurs, cycle
+│   └── sql/
+│       ├── kpi_fenetres.sql                                       # Requêtes Spark SQL (Phase 4)
 │       └── kpi_pannes.sql                                         # Requêtes Spark SQL (Phase 5)
 ├── output/results/                                                # 10 tables Parquet agrégées exportées depuis HDFS
 └── dashboard/
@@ -139,7 +139,7 @@ HDFS n'ayant pas de volume persistant, un `docker compose down` efface son conte
    ```
 3. Exécuter les 3 notebooks (qui incluent tous les tests `assert` : bornes temporelles, totaux de contrôle, mini-jeu calculé à la main) :
    ```powershell
-   foreach ($nb in @("01_preparation", "02_kpi", "etape5_analyse_pannes/03_analyse_pannes")) {
+   foreach ($nb in @("01_preparation", "02_kpi", "03_analyse_pannes")) {
      docker exec projet-bigdata-jupyter-1 jupyter nbconvert --to notebook --execute --inplace /opt/kit/notebooks/$nb.ipynb --ExecutePreprocessor.timeout=1200
      if ($LASTEXITCODE -ne 0) { break }
    }
@@ -157,7 +157,7 @@ docker compose --profile hdfs up -d
 sleep 30
 docker compose exec namenode hdfs dfs -mkdir -p /user/etudiant/metropt
 docker compose exec namenode hdfs dfs -put -f /data/MetroPT3.csv /user/etudiant/metropt/
-for n in 01_preparation 02_kpi etape5_analyse_pannes/03_analyse_pannes; do
+for n in 01_preparation 02_kpi 03_analyse_pannes; do
   docker compose exec jupyter jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=1200 notebooks/$n.ipynb || break
 done
 rm -rf output/results
